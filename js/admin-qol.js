@@ -1,4 +1,4 @@
-import {currentWeek,duesRows,weekResult} from './calculations.js?v=20260920-live-sleeper';
+import {currentWeek,duesRows,weekResult} from './calculations.js?v=20261216-playoffs1';
 
 const app=document.querySelector('#app');
 let dirty=false,draftDirty=false,legStatusOnlyDraft=false,lastWeekValue=null,draftWeekValue=null;
@@ -39,7 +39,7 @@ function legacyLegs(data,b){
 }
 function weekHasActivity(data,w){
   const scores=Object.values(w.scores||{}).some(v=>v!==''&&v!==null&&v!==undefined);
-  return scores||(w.bets||[]).length>0||Object.keys(w.payments||{}).length>0||Boolean(w.sleeperScoresSyncedAt)||Object.prototype.hasOwnProperty.call(data.betPlacerActualBets||{},String(w.week));
+  return scores||(w.bets||[]).length>0||Object.keys(w.payments||{}).length>0||Boolean(w.sleeperScoresSyncedAt||w.playoffMatchupOverride||w.type==='playoff'&&w.matchups.length)||Object.prototype.hasOwnProperty.call(data.betPlacerActualBets||{},String(w.week));
 }
 function closeout(data,w,workflowWeek,dues){
   const started=w.week<=workflowWeek||weekHasActivity(data,w);
@@ -126,7 +126,7 @@ function reconcileAfterRender(){
     if(/TEST MODE started|TEST MODE reset|Exited TEST MODE|Signed out/.test(text)){clearDirty();clearDraft()}
     if(/Bets applied locally|Scores applied locally|Incomplete scores applied locally|Sleeper roster mapping saved locally/.test(text)){clearDraft();markDirty()}
     if(/Backup loaded locally/.test(text))markDirty();
-    if(/Sleeper Week \d+ (live|final) scores imported locally/.test(text))markDirty();
+    if(/Sleeper Week \d+ (?:(?:live|final) )?scores imported locally/.test(text))markDirty();
   }
   renderEnhancements();
 }
@@ -135,7 +135,7 @@ app.addEventListener('input',e=>{
   if(e.target.matches?.('#weekly-bet-adjustments .actual-bet'))markDirty();
   else if(e.target.closest?.('#scores,#bets,#sleeper-map'))markDraft({legStatusOnly:e.target.matches?.('#bets select[name^="legstatus-"]')});
 },true);
-app.addEventListener('submit',e=>{if(e.target.matches?.('#scores,#bets,#sleeper-map')){clearDraft();markDirty()}},true);
+app.addEventListener('submit',e=>{if(e.target.matches?.('#scores,#bets,#sleeper-map')&&!e.target.querySelector('[name="playoff-source"]')){clearDraft();markDirty()}},true);
 app.addEventListener('change',e=>{
   if(e.target.matches?.('#week-picker')){
     const select=e.target,next=select.value,previous=draftWeekValue||lastWeekValue||next;
@@ -157,6 +157,10 @@ app.addEventListener('click',e=>{
       e.preventDefault();e.stopImmediatePropagation();document.querySelector('#save-leg-results')?.click();return;
     }
     alert('Apply or discard the current form edits before saving.');e.preventDefault();e.stopImmediatePropagation();return;
+  }
+  if(target.matches('#sync-sleeper')&&draftDirty&&document.querySelector('[name="playoff-source"]')){
+    if(!confirm('Discard unapplied form edits and sync Sleeper scores?')){e.preventDefault();e.stopImmediatePropagation();return}
+    clearDraft();
   }
   if(target.matches('#edit-sleeper-map'))markDirty();
   if(target.matches('#logout')&&!discardGuard('Sign out and discard unsaved or unapplied changes?')){e.preventDefault();e.stopImmediatePropagation();return}

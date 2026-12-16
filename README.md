@@ -132,7 +132,7 @@ PrizePicks may reduce the amount actually wagered below the $5 funded by the pot
 2. Duncan vs Weston; Jacob vs Matt
 3. Duncan vs Jacob; Weston vs Matt
 
-The cycle repeats through Week 14. Sleeper score sync may replace a week's matchup ordering with actual Sleeper matchup data. Weeks 15 and 16 are playoff weeks. Week 17 intentionally has no matchups.
+The cycle repeats through Week 14. Sleeper score sync may replace a week's matchup ordering with actual Sleeper matchup data. Weeks 15 and 16 are playoff weeks. In the commissioner portal, select the week and use **Matchups & scores** to follow Sleeper or set the slots manually. Leave unknown players as **TBD**, choose **Apply matchups & scores**, then save. Saved manual slots take precedence on the public dashboard while Sleeper can still supply scores. Week 17 is betting-only.
 
 ## Status
 

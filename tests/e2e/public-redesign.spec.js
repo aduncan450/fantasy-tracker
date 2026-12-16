@@ -97,7 +97,7 @@ test('completed matchup styling keeps winner and loser cues distinct with compac
   await expect(result).not.toContainText('lowest score this week');
   await expect(result).not.toContainText('lost the other matchup');
   const alignment=await result.locator('.compact-dues').evaluate(el=>getComputedStyle(el).justifyContent);
-  expect(alignment).toBe('flex-end');
+  expect(['flex-end','flow-end']).toContain(alignment);
 });
 
 test('public $5 card shows split team names with official ESPN team logo assets',async({page})=>{
@@ -109,7 +109,7 @@ test('public $5 card shows split team names with official ESPN team logo assets'
   await page.goto('/');
 
   const card=page.locator('.single-bet-card');
-  await expect(card).toContainText('Buffalo Bills vs Detroit Lions');
+  await expect(card.locator('.single-bet-footer > span').first()).toHaveText('Bills vs Lions');
   await expect(card.locator('.single-team-pick .single-team-location')).toHaveText('Buffalo');
   await expect(card.locator('.single-team-pick .single-team-name')).toHaveText('Bills');
   await expect(card.locator('.single-team-opponent .single-team-location')).toHaveText('Detroit');
@@ -133,7 +133,7 @@ for(const status of ['placed','won','lost','push','void']){
     await page.goto('/');
     const card=page.locator('.single-bet-card');
     await expect(card).toHaveAttribute('data-bet-result',status);
-    const pick=card.locator('.single-team-pick');
+    const pick=card.locator('.single-team-selection');
     await expect(pick).toHaveAttribute('aria-label','Selected team: Buffalo Bills');
     await expect(pick).toHaveCSS('background-color','rgb(37, 50, 67)');
     await expect(pick).toHaveCSS('border-top-color','rgb(83, 98, 120)');

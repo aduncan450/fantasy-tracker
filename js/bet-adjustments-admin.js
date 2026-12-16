@@ -1,4 +1,4 @@
-import {money,currentWeek} from './calculations.js?v=20260920-week16';
+import {money,currentWeek} from './calculations.js?v=20261216-playoffs1';
 
 const EXPECTED_CENTS=500,SETTLEMENT_KIND='bet-placer-settlement';
 let rendering=false;
