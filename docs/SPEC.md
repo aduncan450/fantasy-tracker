@@ -44,7 +44,9 @@ The commissioner maps each Sleeper roster to a different tracker player. The map
 
 For the public dashboard's current calendar week, the dashboard requests that week's Sleeper matchups and scores on page load when the Sleeper NFL state reports the same week. These values are a read-only presentation overlay labeled **LIVE · SLEEPER**. They are never written to Supabase by the public page, never generate dues, and never affect pot/accounting. If Sleeper is unavailable, public rendering falls back to saved production data.
 
-Commissioner score sync remains available. It imports Sleeper matchups/scores into the selected tracker week and records sync/finality metadata. Synced scores do not generate dues until Sleeper has advanced beyond that NFL week. Manually applying scores removes Sleeper sync/finality metadata so manual correction is explicit.
+For playoff weeks, Sleeper can provide one confirmed pairing while the remaining matchup is TBD. If Sleeper returns fewer confirmed pairs than the week already has saved, the saved pairings are retained. In manual mode, the commissioner’s slots take precedence in both admin and the public overlay while Sleeper scores continue to be matched by roster.
+
+Commissioner score sync remains available. It imports Sleeper matchups/scores into the selected tracker week and records sync/finality metadata. Synced scores do not generate dues until Sleeper has advanced beyond that NFL week. Manually applying scores removes Sleeper sync/finality metadata. Applying playoff matchup changes alone with the same scores preserves that metadata.
 
 Sleeper projections are intentionally not part of the tracker. They duplicated information already available in Sleeper and did not drive a tracker-specific workflow.
 
@@ -54,6 +56,8 @@ The commissioner portal requires the existing Supabase magic-link session. Sessi
 The admin has a completion-driven workflow week derived from league data and can also navigate Weeks 1–17 manually. Completing a week may advance this admin workflow week immediately. This is intentionally separate from the public dashboard calendar week.
 
 For Weeks 1–16, matchup context and editable score inputs share one **Matchups & scores** card. Week 17 omits scores/matchups/Sleeper controls and retains betting/accounting controls only.
+
+In Weeks 15–16, the commissioner can choose **Follow Sleeper** or **Set manually**. Each of the four slots accepts a league player or **TBD**, and a player can appear only once per week. **Apply matchups & scores** stages the change and the normal main save publishes it. Selecting **Follow Sleeper** and saving removes the manual override, restoring saved Sleeper pairings and live updates. Each playoff week is configured independently.
 
 The admin can edit scores, mark each derived due paid/unpaid, create/update bets through structured bet-entry controls, save individual parlay leg outcomes, preview supported NFL bet results, apply detected statuses locally for commissioner review, track PrizePicks actual wagers, edit Sleeper roster mapping, sync Sleeper scores, export/import backups, and save all changes. Admin-only PrizePicks tracking participates in the same main save lifecycle. On Week 17 only, the Adjustments card exposes the one-time season-end settlement from the gambler to the pot. The settlement is applied locally first and requires the normal main save action before it becomes canonical.
 
@@ -91,7 +95,9 @@ The header uses uppercase **BUFF HUSKY FANTASY TRACKER** preceded by the green v
 
 Current matchup lifecycle belongs in the matchup section: **UPCOMING** before live scores, **LIVE · SLEEPER** while the current-week overlay is active, and **FINAL** when saved scores are final. The current-week matchup list uses the same stacked matchup-card pattern as recent results rather than a separate desktop-only two-column treatment. When the current week's saved scores are final, the same compact right-aligned dues pills used in recent matchups appear beneath the current matchup list; they are omitted entirely while the week is upcoming or live. Internal implementation/explainer copy such as how Sleeper refreshes scores is not displayed publicly.
 
-Recent completed matchups are labeled **RECENT MATCHUPS** and each result card spans the available section width. Final winners may use a restrained green gradient and trophy icon. Preserve muted loser colors: the unique lowest scorer uses muted red and the other matchup loser uses muted orange. Compact dues chips show only `Name · Amount`, omit the rule explanation, and are right-aligned beneath the result.
+Current playoff matchups show **TBD** for unknown slots. A playoff week is final when both matchups are fully assigned and both have final, decisive scores. Playoffs generate no dues.
+
+Recent completed matchups, including playoff results, are labeled **RECENT MATCHUPS** and each result card spans the available section width. Final winners may use a restrained green gradient and trophy icon. Preserve muted loser colors: the unique lowest scorer uses muted red and the other matchup loser uses muted orange. Compact dues chips show only `Name · Amount`, omit the rule explanation, and are right-aligned beneath the result.
 
 For betting, commissioner-saved statuses always take precedence. Only parlay legs still saved as `pending` and $5 bets still saved as `placed` are eligible for a public automatic overlay. A supported final result may display as an `auto` result beside the unresolved saved status. Public automatic results never update Supabase, payouts, overall parlay status, player parlay statistics, ledger entries, pot balance, or season payout calculations.
 
@@ -121,7 +127,7 @@ Structured bet-entry controls may collapse to one field per row on narrow phones
 ## 11. Data safety and validation
 Supabase is authoritative for production. Preserve integer-cent money math, per-charge payment traceability, explicit adjustments instead of direct balance edits, JSON export/import, confirmation before import replacement, explicit save after import, and remote-data preservation on failed saves.
 
-`validateLeague()` is the safety boundary for production loads/saves, TEST MODE persistence, and backup imports. It validates configured players, Weeks 1–17 and week types, regular-season matchups, playoff Weeks 15–16, Week 17 restrictions, scores, supported bets/statuses, parlay legs, payment keys, Sleeper roster mapping/sync state, PrizePicks actual-wager bounds, and explicit adjustments. Legacy projection fields may remain valid in older backups/data for backward compatibility, but the application no longer creates or displays projections.
+`validateLeague()` is the safety boundary for production loads/saves, TEST MODE persistence, and backup imports. It validates configured players, Weeks 1–17 and week types, regular-season matchups, playoff Weeks 15–16, Week 17 restrictions, scores, supported bets/statuses, parlay legs, payment keys, Sleeper roster mapping/sync state, PrizePicks actual-wager bounds, and explicit adjustments. The optional `playoffMatchupOverride` array stores two manual pairs with empty strings for TBD slots. Its absence preserves the existing Sleeper behavior for older data and backups. Legacy projection fields may remain valid in older backups/data for backward compatibility, but the application no longer creates or displays projections.
 
 `normalizeLeague()` runs before validation on production data, TEST MODE data, and imports. It upgrades older valid data, migrates the superseded Week-16-final-betting shape into Week 17, and canonicalizes supported legacy parlay-leg strings into the compact player-prop grammar. Unsupported free-text leg history remains unchanged.
 

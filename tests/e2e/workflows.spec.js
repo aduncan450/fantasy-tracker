@@ -244,3 +244,44 @@ test('weekly closeout and week selector markers surface unresolved historical wo
   await expect(page.locator('#week-picker option[value="1"]')).toHaveText(/✓/);
   await expect(page.locator('#weekly-closeout').getByText('Week 1',{exact:true})).toHaveCount(0);
 });
+
+test('playoff slots validate, persist, and appear on the public dashboard with TBDs',async({page})=>{
+  await page.clock.setFixedTime(new Date('2026-12-17T18:00:00Z'));
+  let production=initialLeague();
+  production.sleeper={leagueId:SLEEPER_LEAGUE_ID,rosterMap:{1:'Duncan',2:'Jacob',3:'Matt',4:'Weston'}};
+  await page.route(`${SUPABASE_URL}/rest/v1/leagues**`,async route=>{
+    if(route.request().method()==='POST')production=route.request().postDataJSON().data;
+    return route.fulfill({json:[{data:production}]});
+  });
+  await mockSleeperMetadata(page);
+  await page.route(`${SLEEPER_API}/state/nfl`,route=>route.fulfill({json:{week:15}}));
+  await page.route(`${SLEEPER_API}/league/*/matchups/15`,route=>route.fulfill({json:
+    [1,1,2,2].map((matchup_id,i)=>({matchup_id,roster_id:i+1,points:100+i}))
+  }));
+  await mockEspnRosters(page);
+  await authenticateAdmin(page);
+  await page.goto('/admin/');
+  await page.getByLabel('Week to edit').selectOption('15');
+
+  await page.getByLabel('Playoff matchup source').selectOption('manual');
+  await page.getByLabel('Matchup 1 · Player 1').selectOption('Duncan');
+  await page.getByLabel('Matchup 1 · Player 2').selectOption('Duncan');
+  await page.getByRole('button',{name:'Apply matchups & scores'}).click();
+  await expect(page.locator('#playoff-error')).toBeVisible();
+  await expect(page.locator('#save-dock')).toBeHidden();
+  await page.getByLabel('Matchup 1 · Player 2').selectOption('Weston');
+  await page.getByRole('button',{name:'Apply matchups & scores'}).click();
+  await expect(page.locator('#save-dock')).toBeVisible();
+  await page.getByRole('button',{name:'Save now'}).click();
+  await expect(page.getByText('Saved to Supabase.')).toBeVisible();
+  await expect(page.locator('#save-dock')).toBeHidden();
+
+  await page.reload();
+  await page.getByLabel('Week to edit').selectOption('15');
+  await expect(page.getByLabel('Matchup 1 · Player 2')).toHaveValue('Weston');
+  await page.goto('/');
+  const cards=page.locator('.current-matchups .matchup');
+  await expect(cards.nth(0).locator('.team-name')).toHaveText(['Duncan','Weston']);
+  await expect(cards.nth(1).locator('.team-name')).toHaveText(['TBD','TBD']);
+  await expect(cards.nth(0).locator('.score')).toHaveText(['100','103']);
+});

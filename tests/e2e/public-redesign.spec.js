@@ -109,7 +109,7 @@ test('public $5 card shows split team names with official ESPN team logo assets'
   await page.goto('/');
 
   const card=page.locator('.single-bet-card');
-  await expect(card).toContainText('Buffalo Bills vs Detroit Lions');
+  await expect(card.locator('.single-bet-footer > span').first()).toHaveText('Bills vs Lions');
   await expect(card.locator('.single-team-pick .single-team-location')).toHaveText('Buffalo');
   await expect(card.locator('.single-team-pick .single-team-name')).toHaveText('Bills');
   await expect(card.locator('.single-team-opponent .single-team-location')).toHaveText('Detroit');
