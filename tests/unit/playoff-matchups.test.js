@@ -23,7 +23,7 @@ test('playoff overrides allow TBD sides and reject duplicate or invalid players'
 test('Sleeper imports confirmed playoff pairs and scores while manual slots take precedence',()=>{
   const league=initialLeague(),week=league.weeks[14];
   league.sleeper={rosterMap:{1:'Duncan',2:'Jacob',3:'Matt',4:'Weston'}};
-  const rows=[1,1,null,null].map((matchup_id,index)=>({matchup_id,roster_id:index+1,points:[80,100,80,110][index]}));
+  const rows=[1,1,null,null].map((matchup_id,index)=>({matchup_id,roster_id:index+1,points:[80,100,90,110][index]}));
   importSleeperWeek(league,week,rows);
   assert.deepEqual(playoffMatchupSlots(week),[{player1:'Duncan',player2:'Jacob'},{player1:'',player2:''}]);
   assert.equal(weekResult(week).complete,false);
@@ -31,8 +31,8 @@ test('Sleeper imports confirmed playoff pairs and scores while manual slots take
   importSleeperWeek(league,week,rows.map(row=>({...row,matchup_id:null})));
   assert.deepEqual(playoffMatchupSlots(week),week.playoffMatchupOverride);
   assert.deepEqual(weekResult(week).matchups.map(result=>result.winner),['Weston','Jacob']);
-  assert.deepEqual(weekResult(week).dues,[]);
-  assert.deepEqual(duesRows(league),[]);
+  assert.deepEqual(weekResult(week).dues.map(d=>[d.player,d.amountCents]),[['Duncan',1000],['Matt',500]]);
+  assert.equal(duesRows(league).length,2);
   delete week.playoffMatchupOverride;
   assert.equal(playoffMatchupSlots(week)[0].player2,'Jacob');
 });

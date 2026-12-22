@@ -285,3 +285,44 @@ test('playoff slots validate, persist, and appear on the public dashboard with T
   await expect(cards.nth(1).locator('.team-name')).toHaveText(['TBD','TBD']);
   await expect(cards.nth(0).locator('.score')).toHaveText(['100','103']);
 });
+
+test('playoff dues appear in admin closeout and public accounting only when paid',async({page})=>{
+  await page.clock.setFixedTime(new Date('2026-12-22T18:00:00Z'));
+  let production=initialLeague();
+  await page.route(`${SUPABASE_URL}/rest/v1/leagues**`,async route=>{
+    if(route.request().method()==='POST')production=route.request().postDataJSON().data;
+    return route.fulfill({json:[{data:production}]});
+  });
+  await mockSleeperMetadata(page);
+  await mockEspnRosters(page);
+  await authenticateAdmin(page);
+  await page.goto('/admin/');
+  await page.getByLabel('Week to edit').selectOption('15');
+  await page.getByLabel('Playoff matchup source').selectOption('manual');
+  for(const [label,player] of [
+    ['Matchup 1 · Player 1','Duncan'],['Matchup 1 · Player 2','Jacob'],
+    ['Matchup 2 · Player 1','Matt'],['Matchup 2 · Player 2','Weston']
+  ])await page.getByLabel(label).selectOption(player);
+  for(const [i,player] of PLAYERS.entries())await page.getByRole('spinbutton',{name:player,exact:true}).fill(String(80+i*10));
+  await page.getByRole('button',{name:'Apply matchups & scores'}).click();
+
+  const closeout=page.locator('#weekly-closeout .closeout-week').filter({has:page.getByText('Week 15',{exact:true})});
+  await expect(closeout).toContainText('2 dues payments unpaid');
+  const ten=page.locator('.due-paid[data-week="15"][data-player="Duncan"][data-amount="1000"]');
+  const five=page.locator('.due-paid[data-week="15"][data-player="Matt"][data-amount="500"]');
+  await expect(ten).toBeVisible();
+  await expect(five).toBeVisible();
+  await expect(page.locator('.hero .metric').first().locator('strong')).toHaveText('$0.00');
+  await ten.click();
+  await expect(closeout).toContainText('1 dues payment unpaid');
+  await expect(page.locator('.hero .metric').first().locator('strong')).toHaveText('$10.00');
+  await page.getByRole('button',{name:'Save now'}).click();
+  await expect(page.getByText('Saved to Supabase.')).toBeVisible();
+
+  await page.goto('/');
+  await expect(page.locator('.matchup-feature .section-status')).toHaveText('FINAL');
+  await expect(page.locator('.matchup-feature .current-dues .pill')).toHaveCount(2);
+  await expect(page.locator('[data-summary="pot"] strong')).toHaveText('$10.00');
+  await expect(page.locator('[data-summary="collected"] strong')).toHaveText('$10.00');
+  await expect(page.locator('[data-summary="unpaid"] strong')).toHaveText('$5.00');
+});

@@ -1,4 +1,4 @@
-import {currentWeek,duesRows,weekResult} from './calculations.js?v=20261216-playoffs1';
+import {currentWeek,duesRows,weekResult} from './calculations.js?v=20261222-playoff-dues1';
 
 const app=document.querySelector('#app');
 let dirty=false,draftDirty=false,legStatusOnlyDraft=false,lastWeekValue=null,draftWeekValue=null;
@@ -48,7 +48,7 @@ function closeout(data,w,workflowWeek,dues){
   if(w.type!=='betting'){
     const result=weekResult(w);
     checks.push({ok:result.complete,label:result.complete?'Scores final':result.live?'Scores still live':result.tie?result.reason:'Scores not final'});
-    if(w.type==='regular'&&result.complete){
+    if(result.complete){
       const unpaid=dues.filter(x=>x.week===w.week&&!x.paid);
       checks.push({ok:unpaid.length===0,label:unpaid.length?`${unpaid.length} dues payment${unpaid.length===1?'':'s'} unpaid`:'Dues paid'});
     }

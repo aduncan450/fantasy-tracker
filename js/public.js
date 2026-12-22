@@ -1,6 +1,6 @@
 import {playoffMatchupSlots} from './playoff-matchups.js?v=20261216-playoffs1';
 import {loadLeague} from './storage.js?v=20261216-playoffs1';
-import {money,pot,weekResult,ledger,playerStats,duesSummary} from './calculations.js?v=20261216-playoffs1';
+import {money,pot,weekResult,ledger,playerStats,duesSummary} from './calculations.js?v=20261222-playoff-dues1';
 import {liveSleeperWeek,sleeperState} from './sleeper.js?v=20261216-playoffs1';
 import {detectBetResults} from './bet-results.js?v=20260924-pot-activity1';
 import {compactPlayerPick,parseSinglePick,findNflTeam,compactSingleActivity} from './bet-entry.js?v=20260924-pot-activity1';

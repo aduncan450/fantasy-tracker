@@ -161,3 +161,66 @@ test('normalization migrates the superseded Week 16 betting period to Week 17',(
   assert.equal(d.betPlacerActualBets['16'],undefined);
   assert.doesNotThrow(()=>validateLeague(d));
 });
+
+test('both playoff weeks derive dues from effective matchups and track payment accounting',()=>{
+  const d=league();
+  for(const n of [15,16]){
+    const w=week(d,n);
+    w.matchups=[{player1:'Duncan',player2:'Matt'},{player1:'Jacob',player2:'Weston'}];
+    setScores(w,{Duncan:80,Jacob:90,Matt:100,Weston:110});
+    assert.deepEqual(weekResult(w).dues.map(x=>[x.player,x.amountCents]),[['Duncan',1000],['Jacob',500]]);
+    w.playoffMatchupOverride=[{player1:'Duncan',player2:'Jacob'},{player1:'Matt',player2:'Weston'}];
+    assert.deepEqual(weekResult(w).dues.map(x=>[x.player,x.amountCents]),[['Duncan',1000],['Matt',500]]);
+  }
+  assert.equal(duesSummary(d).unpaidCents,3000);
+  assert.equal(pot(d),0);
+  week(d,15).payments={'Duncan:1000':true,'Jacob:500':true}; // stale pairing is ignored
+  week(d,16).payments={'Matt:500':true};
+  assert.equal(validateLeague(d),true);
+  assert.deepEqual(duesSummary(d),{collectedCents:1500,unpaidCents:1500,chargedCents:3000});
+  assert.deepEqual(ledger(d).map(x=>[x.week,x.kind,x.amountCents]),[[15,'dues-payment',1000],[16,'dues-payment',500]]);
+  assert.equal(pot(d),1500);
+  assert.equal(playerStats(d).find(x=>x.player==='Duncan').tenWeeks,2);
+  delete week(d,16).payments['Matt:500'];
+  assert.equal(pot(d),1000);
+  assert.equal(weekResult(week(d,17)).dues.length,0);
+});
+
+test('playoff dues stay pending for TBD, missing scores, live sync, zero scores and ties',()=>{
+  const d=league(),w=week(d,15);
+  w.playoffMatchupOverride=[{player1:'Duncan',player2:'Jacob'},{player1:'Matt',player2:''}];
+  setScores(w,{Duncan:80,Jacob:90,Matt:100,Weston:110});
+  assert.equal(weekResult(w).complete,false);
+  assert.equal(duesRows(d).length,0);
+  w.playoffMatchupOverride[1].player2='Weston';
+  w.scores.Weston='';
+  assert.equal(duesRows(d).length,0);
+  w.scores.Weston=110;
+  w.sleeperScoresSyncedAt='2026-12-20T12:00:00Z';
+  w.scoresFinal=false;
+  assert.equal(weekResult(w).live,true);
+  assert.equal(duesRows(d).length,0);
+  w.scoresFinal=true;
+  assert.equal(duesRows(d).length,2);
+  w.scores.Matt=80; // lowest-score tie across two matchups
+  assert.equal(weekResult(w).tie,true);
+  assert.equal(duesRows(d).length,0);
+  w.scores.Matt=w.scores.Weston; // matchup tie
+  assert.equal(weekResult(w).tie,true);
+  assert.equal(duesRows(d).length,0);
+  setScores(w,{Duncan:0,Jacob:0,Matt:0,Weston:0});
+  assert.equal(weekResult(w).complete,false);
+  assert.equal(duesRows(d).length,0);
+});
+
+test('admin workflow advances from finalized playoff weeks to the betting-only week',()=>{
+  const d=league();
+  for(const w of d.weeks.filter(w=>w.type==='regular'))setScores(w,{Duncan:80,Jacob:90,Matt:100,Weston:110});
+  assert.equal(currentWeek(d),15);
+  for(const n of [15,16]){
+    const w=week(d,n);
+    w.playoffMatchupOverride=[{player1:'Duncan',player2:'Jacob'},{player1:'Matt',player2:'Weston'}];
+    setScores(w,{Duncan:80,Jacob:90,Matt:100,Weston:110});
+    assert.equal(currentWeek(d),n+1);
+  }
+});

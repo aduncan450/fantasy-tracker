@@ -9,11 +9,11 @@ The public dashboard is read-only. The commissioner portal is the only write UI.
 Configured players are Duncan, Jacob, Matt, and Weston. Weeks 1–14 are the regular season. Weeks 15–16 are fantasy playoffs. Week 17 is a final betting-only period so returns from Week 16 can fund one final set of bets. Week 17 has no fantasy scores, matchups, dues, or Sleeper score sync.
 
 ## 3. Weekly dues
-For each completed regular-season week, the unique lowest scorer owes $10. The loser of the other matchup owes $5. A single player is never charged both weekly dues. A lowest-score tie or matchup tie requires commissioner resolution and generates no dues until corrected.
+For each completed fantasy week (Weeks 1–16, including the playoffs), the unique lowest scorer owes $10. The loser of the other matchup owes $5. A single player is never charged both weekly dues. A lowest-score tie or matchup tie requires commissioner resolution and generates no dues until corrected.
 
 Dues are derived from scores and matchups. Payment status is stored per derived weekly charge using player and charge amount. Editing historical scores recalculates dues; payment flags only continue to apply when the recalculated charge has the same player and amount.
 
-Incomplete or live Sleeper scores never generate dues. A score value of zero is allowed, but an entirely zero week is treated as incomplete rather than final.
+Incomplete matchups (including playoff TBD slots) or incomplete or live Sleeper scores never generate dues. A score value of zero is allowed, but an entirely zero week is treated as incomplete rather than final.
 
 ## 4. Pot accounting
 The pot is derived: starting pot + paid dues + bet payouts + explicit adjustments - recorded bet stakes. Unpaid dues are not cash. A bet payout is total cash returned, not profit.
@@ -53,7 +53,7 @@ Sleeper projections are intentionally not part of the tracker. They duplicated i
 ## 7. Admin portal
 The commissioner portal requires the existing Supabase magic-link session. Session tokens persist and refresh before expiry. Authentication and RLS are unchanged in TEST MODE.
 
-The admin has a completion-driven workflow week derived from league data and can also navigate Weeks 1–17 manually. Completing a week may advance this admin workflow week immediately. This is intentionally separate from the public dashboard calendar week.
+The admin has a completion-driven workflow week derived from league data and can also navigate Weeks 1–17 manually. Completing a fantasy week may advance this admin workflow week immediately, including Week 15 → 16 and Week 16 → the final betting-only Week 17. This is intentionally separate from the public dashboard calendar week.
 
 For Weeks 1–16, matchup context and editable score inputs share one **Matchups & scores** card. Week 17 omits scores/matchups/Sleeper controls and retains betting/accounting controls only.
 
@@ -65,7 +65,7 @@ Structured bet entry is a presentation/input layer only; it writes the same `pic
 
 Admin in-memory mutations are tracked with explicit dirty state. After an Apply/import/sync/payment/direct-entry action changes tracker data without persisting it, the portal shows **UNSAVED CHANGES** plus a fixed mobile-friendly **Save now** control. Successful production or TEST MODE persistence clears the dirty state. Browser unloads and destructive admin actions warn before discarding dirty data. Draft text that still requires an existing **Apply** action is tracked separately and must not be falsely represented as saved tracker data. Week changes are intercepted before the core week-change handler so dismissing the draft-discard warning reliably preserves both the current week and the draft values.
 
-The admin also derives a **Weekly closeout** checklist from existing tracker state; no new closeout fields are stored. Started/current weeks are evaluated for score finality where applicable, regular-season dues payment completion, overall parlay settlement, individual parlay-leg completion, and $5 bet settlement. Week 1 is exempt from bet-entry checks because there is no preceding funded betting period. The week selector marks the derived workflow week with `← CURRENT`, unresolved started weeks with `•`, and cleared started weeks with `✓`. Future untouched weeks remain unmarked.
+The admin also derives a **Weekly closeout** checklist from existing tracker state; no new closeout fields are stored. Started/current weeks are evaluated for score finality where applicable, fantasy-week dues payment completion (including playoffs), overall parlay settlement, individual parlay-leg completion, and $5 bet settlement. Week 1 is exempt from bet-entry checks because there is no preceding funded betting period. The week selector marks the derived workflow week with `← CURRENT`, unresolved started weeks with `•`, and cleared started weeks with `✓`. Future untouched weeks remain unmarked.
 
 Automated bet-result checking is deliberately separate from persistence/accounting. **Check results** is read-only. **Apply detected statuses locally** only changes the current admin form/data in memory. Production Supabase and pot/accounting change only after the existing main save action. Payout values and overall parlay status remain commissioner-entered.
 
@@ -95,7 +95,7 @@ The header uses uppercase **BUFF HUSKY FANTASY TRACKER** preceded by the green v
 
 Current matchup lifecycle belongs in the matchup section: **UPCOMING** before live scores, **LIVE · SLEEPER** while the current-week overlay is active, and **FINAL** when saved scores are final. The current-week matchup list uses the same stacked matchup-card pattern as recent results rather than a separate desktop-only two-column treatment. When the current week's saved scores are final, the same compact right-aligned dues pills used in recent matchups appear beneath the current matchup list; they are omitted entirely while the week is upcoming or live. Internal implementation/explainer copy such as how Sleeper refreshes scores is not displayed publicly.
 
-Current playoff matchups show **TBD** for unknown slots. A playoff week is final when both matchups are fully assigned and both have final, decisive scores. Playoffs generate no dues.
+Current playoff matchups show **TBD** for unknown slots. A playoff week is final when both matchups are fully assigned and both have final, decisive scores. The same $10 lowest-score and $5 other-matchup-loser dues apply to both playoff weeks, using the effective Sleeper or manual matchups. Week 17 remains dues-free.
 
 Recent completed matchups, including playoff results, are labeled **RECENT MATCHUPS** and each result card spans the available section width. Final winners may use a restrained green gradient and trophy icon. Preserve muted loser colors: the unique lowest scorer uses muted red and the other matchup loser uses muted orange. Compact dues chips show only `Name · Amount`, omit the rule explanation, and are right-aligned beneath the result.
 

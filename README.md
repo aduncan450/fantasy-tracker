@@ -40,7 +40,7 @@ The top summary is one cohesive open panel with **Week** left-most, **Pot** as t
 
 Finalized winners receive a restrained green gradient and trophy icon; the unique lowest scorer keeps muted red treatment and the other matchup loser keeps muted orange. **RECENT MATCHUPS** cards span the section width and compact `Name · Amount` dues chips are right-aligned.
 
-The public dashboard week is intentionally different from the admin workflow week. For the 2026 season, Week 1 begins Thursday, September 10. The public page advances every Wednesday at **12:00 PM America/Chicago**, beginning with the Week 1 → Week 2 rollover on September 16. Finalizing a matchup on Monday still does not make the public dashboard jump ahead early; it remains on the just-played week until Wednesday noon. Admin remains completion-driven for commissioner workflow/closeout purposes.
+The public dashboard week is intentionally different from the admin workflow week. For the 2026 season, Week 1 begins Thursday, September 10. The public page advances every Wednesday at **12:00 PM America/Chicago**, beginning with the Week 1 → Week 2 rollover on September 16. Finalizing a matchup on Monday still does not make the public dashboard jump ahead early; it remains on the just-played week until Wednesday noon. Admin remains completion-driven for commissioner workflow/closeout purposes, advancing through both playoff weeks to Week 17 when fantasy scores are complete.
 
 Fantasy matchup lifecycle is shown beside the matchup data itself as **UPCOMING**, **LIVE · SLEEPER**, or **FINAL** rather than as a global page status. The betting section uses no header icon or week label; the $10 parlay uses dice and the $5 bet uses a dart hitting a bullseye. Betting display lifecycle is no badge before entry, then **PLACED**, **LIVE** once outcomes begin resolving, and **FINAL** after commissioner-saved bet statuses are settled. These display labels are derived UI only and do not change canonical bet statuses.
 
@@ -56,7 +56,7 @@ The $5 selected team uses heavier type with a neutral slate background and borde
 
 The commissioner portal tracks when in-memory league data has changed but has not yet been persisted. After an Apply/import/sync/payment/direct-entry action mutates tracker data, **UNSAVED CHANGES** appears and a fixed **Save now** control stays available at the bottom of the page. Successful production or TEST MODE saves clear that state. Browser unloads and destructive actions such as sign-out warn before dirty data is discarded. Form text that still requires its existing **Apply** action is tracked separately: changing weeks warns before discarding that unapplied draft, while the sticky save only claims to save changes already applied to tracker data. The draft guard intercepts week navigation before the core change handler so dismissing the warning reliably preserves the selected week and draft values.
 
-The portal also includes a derived **Weekly closeout** card. It checks started/current weeks for score finality where applicable, regular-season dues payments, overall parlay status, individual parlay-leg completion, and the $5 bet. The week selector uses `← CURRENT` for the workflow week, `•` for unresolved started weeks, and `✓` for cleared started weeks. These indicators are UI-only and are never stored in league data.
+The portal also includes a derived **Weekly closeout** card. It checks started/current weeks for score finality where applicable, fantasy-week dues payments (including playoffs), overall parlay status, individual parlay-leg completion, and the $5 bet. The week selector uses `← CURRENT` for the workflow week, `•` for unresolved started weeks, and `✓` for cleared started weeks. These indicators are UI-only and are never stored in league data.
 
 The structured $5 editor uses full NFL team names and requires both the selected team and opponent for moneyline, spread, and game-total entries. It still writes the existing canonical `description` string field, so no league-schema migration is required.
 
@@ -109,8 +109,8 @@ Documentation is part of the change. Review and update `docs/SPEC.md`, this READ
 - Fantasy playoffs: Weeks 15–16
 - Final betting period: Week 17, betting-only, so Week 16 bet returns can fund one last $10 parlay and $5 wager
 - Week 17 has no fantasy scores, matchups, dues, or Sleeper score workflow
-- Lowest weekly score owes $10 during the regular season
-- Loser of the other matchup owes $5 during the regular season
+- Lowest weekly score owes $10 in Weeks 1–16, including both playoff weeks
+- Loser of the other matchup owes $5 in Weeks 1–16, including both playoff weeks
 - Weekly bets: one $10 parlay and one $5 wager
 - Placing a bet removes its recorded stake from the pot
 - Bet payout means total cash returned and is added to the pot
