@@ -87,6 +87,7 @@ test('completed matchup styling keeps winner and loser cues distinct with compac
   await freezeWeek2(page);
   await page.goto('/');
 
+  await expect(page.locator('.results-card .matchup-history-load-more')).toHaveCount(0);
   const result=page.locator('.result-week').filter({hasText:'Week 1'});
   await expect(result.locator('.winner')).toHaveCount(2);
   await expect(result.locator('.winner-trophy')).toHaveCount(2);
@@ -223,4 +224,41 @@ test('settled season stays as final recap after the calendar moves beyond Week 1
   await expect(page.locator('[data-betting-awards-pending]')).toHaveCount(0);
   await expect(page.locator('.season-awards [data-award]')).toHaveCount(12);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
+});
+
+test('recent matchups expands all older finalized weeks without including current, future or live scores',async({page})=>{
+  const production=initialLeague();
+  for(const w of production.weeks.slice(0,7))w.scores={Duncan:120,Matt:110,Jacob:100,Weston:130};
+  production.weeks[2].scores={};
+  production.weeks[3].sleeperScoresSyncedAt='2026-10-04T22:00:00Z';
+  production.weeks[3].scoresFinal=false;
+  await mockProduction(page,production);
+  await freezeFinale(page,'2026-10-19T12:00:00-05:00');
+  await page.goto('/');
+  await expect(page.locator('#season-context')).toContainText('WEEK 6');
+  const history=page.locator('.results-card');
+  const headings=history.locator('.result-week-heading h3');
+  await expect(headings).toHaveText(['Week 5','Week 2']);
+  const more=history.getByRole('button',{name:'Load more history'});
+  await expect(more).toBeVisible();
+  await more.click();
+  await expect(headings).toHaveText(['Week 5','Week 2','Week 1']);
+  await expect(more).toHaveCount(0);
+  await expect(history.locator('.result-week .section-status')).toHaveText(['FINAL','FINAL','FINAL']);
+  await expect(history.locator('.compact-dues .pill')).toHaveCount(6);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
+});
+
+test('season finale expands recent matchups to all sixteen fantasy weeks',async({page})=>{
+  await mockProduction(page,finaleLeague(true));
+  await freezeFinale(page,'2027-03-01T12:00:00-06:00');
+  await page.goto('/');
+  await expect(page.locator('#season-context')).toContainText('FINAL');
+  const history=page.locator('.results-card');
+  const headings=history.locator('.result-week-heading h3');
+  await expect(headings).toHaveText(['Week 16','Week 15']);
+  await history.getByRole('button',{name:'Load more history'}).click();
+  await expect(headings).toHaveText(Array.from({length:16},(_,i)=>'Week '+(16-i)));
+  await expect(history.getByRole('button',{name:'Load more history'})).toHaveCount(0);
+  await expect(history.locator('.compact-dues .pill')).toHaveCount(32);
 });
