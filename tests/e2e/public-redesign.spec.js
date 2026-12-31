@@ -175,7 +175,7 @@ function finaleLeague(settled=false){
   d.weeks[14].playoffMatchupOverride=[{player1:'Duncan',player2:'Matt'},{player1:'Jacob',player2:'Weston'}];
   d.weeks[14].scores={Duncan:120,Jacob:110,Matt:95,Weston:85};
   d.weeks[15].playoffMatchupOverride=[{player1:'Matt',player2:'Weston'},{player1:'Jacob',player2:'Duncan'}];
-  d.weeks[15].scores={Matt:200,Weston:80,Duncan:125,Jacob:130};
+  d.weeks[15].scores={Matt:80,Weston:200,Duncan:125,Jacob:130};
   d.weeks[16].bets=[{stakeCents:1000,status:settled?'lost':'placed',legs:d.players.map((player,i)=>({player,pick:'S. Barkley over 1.5 rush yds',status:settled?(i===0?'hit':'miss'):'pending'}))},{stakeCents:500,status:settled?'lost':'placed',description:'Bills to Win vs Lions'}];
   return d;
 }
@@ -185,10 +185,24 @@ test('Week 17 celebrates champion and fantasy awards without prematurely awardin
   await page.goto('/');
   await expect(page.locator('#season-context')).toContainText('WEEK 17');
   await expect(page.locator('.champion-banner h2')).toHaveText('Jacob');
-  await expect(page.locator('.champion-banner')).toContainText('130.00 – 125.00 vs Duncan');
+  await expect(page.locator('.champion-banner .eyebrow')).toHaveText('League champion');
+  await expect(page.locator('.champion-main')).toHaveCSS('text-align','center');
+  await expect(page.locator('.champion-banner .champion-result,.champion-banner .champion-details')).toHaveCount(0);
   await expect(page.locator('.champion-player')).toHaveCount(1);
   await expect(page.locator('.champion-player h2')).toContainText('Jacob');
-  await expect(page.locator('.payout-card')).toContainText('Jacob · Champion');
+  const headings=page.locator('.payout-row > span');
+  await expect(headings).toHaveText(['Jacob 30%','Duncan, Weston, Matt 20% each','Playoff betting fund 10%']);
+  await expect(page.locator('.champion-player-label')).toBeVisible();
+  await expect(page.locator('.champion-player h2')).toHaveCSS('justify-content','space-between');
+  const championLayout=await page.locator('.champion-player').evaluate(el=>{
+    const heading=el.querySelector('h2'),tag=el.querySelector('.champion-player-label');
+    const cardRect=el.getBoundingClientRect(),headingRect=heading.getBoundingClientRect(),tagRect=tag.getBoundingClientRect();
+    const owesRect=el.querySelector('.owes-line')?.getBoundingClientRect();
+    return {tagFits:tagRect.right<=cardRect.right&&tagRect.top>=headingRect.top&&tagRect.bottom<=headingRect.bottom+1,owesClear:!owesRect||owesRect.top>=headingRect.bottom};
+  });
+  expect(championLayout).toEqual({tagFits:true,owesClear:true});
+  await expect(page.locator('[data-award="champion"]')).toHaveCSS('grid-column-start','1');
+  await expect(page.locator('[data-award="champion"]')).toHaveCSS('grid-column-end','-1');
   await expect(page.locator('.matchup-feature')).toHaveCount(0);
   await expect(page.locator('.season-awards [data-award]')).toHaveCount(9);
   await expect(page.locator('[data-betting-awards-pending]')).toBeVisible();

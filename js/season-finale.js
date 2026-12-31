@@ -15,9 +15,10 @@ export function championship(data){
   if(!first.complete||!last.complete)return null;
   const finalists=new Set(first.matchups.map(m=>m.winner));
   const title=last.matchups.find(m=>finalists.has(m.player1)&&finalists.has(m.player2));
-  if(!title)return null;
+  const consolation=last.matchups.find(m=>!finalists.has(m.player1)&&!finalists.has(m.player2));
+  if(!title||!consolation)return null;
   const score=Number(final.scores[title.winner]),opponentScore=Number(final.scores[title.loser]);
-  return {winner:title.winner,opponent:title.loser,score,opponentScore,margin:round(score-opponentScore),week:final.week};
+  return {winner:title.winner,opponent:title.loser,score,opponentScore,margin:round(score-opponentScore),week:final.week,finishingOrder:[title.winner,title.loser,consolation.winner,consolation.loser]};
 }
 
 // A placed/auto-result wager, a missing final-week entry, or an unresolved
