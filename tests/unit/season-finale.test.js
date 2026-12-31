@@ -24,7 +24,9 @@ const find=(awards,id)=>awards.find(a=>a.id===id);
 
 test('champion follows semifinal winners, not the first final matchup or overall high scorer',()=>{
   const d=league();
-  assert.deepEqual(championship(d),{winner:'Jacob',opponent:'Duncan',score:130,opponentScore:125,margin:5,week:16});
+  assert.deepEqual(championship(d),{winner:'Jacob',opponent:'Duncan',score:130,opponentScore:125,margin:5,week:16,finishingOrder:['Jacob','Duncan','Matt','Weston']});
+  d.weeks[15].scores={Matt:80,Weston:200,Duncan:125,Jacob:130};
+  assert.deepEqual(championship(d).finishingOrder,['Jacob','Duncan','Weston','Matt']);
   d.weeks[15].sleeperScoresSyncedAt='2026-12-28T00:00:00Z';
   d.weeks[15].scoresFinal=false;
   assert.equal(championship(d),null);
