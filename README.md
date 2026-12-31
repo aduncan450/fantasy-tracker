@@ -50,6 +50,9 @@ Structured $5 team entries capture both the selected team and opponent and gener
 
 The public dashboard section order is: pot/week summary, player cards, current matchups, current bets, season payout, recent matchups, then pot activity.
 
+Week 17 is the season finale: pot/week summary, gold championship banner, current bets, player cards (champion crowned), personalized season payout, season superlatives, recent matchups, and pot activity. The champion is derived from the matchup between the two saved semifinal winners. Fantasy awards become available on finalized results; betting awards wait until the two Week 17 bets and all recorded season bet/leg outcomes are commissioner-settled. The dashboard remains at Week 17 indefinitely and changes its header to **FINAL** once the fantasy bracket/scores and betting are final. Payouts remain projected from the current pot, which may still change with payments or adjustments. No extra stored awards or season status are required.
+
+
 The $5 selected team uses heavier type with a neutral slate background and border. Both its location and nickname turn green when the wager wins or muted red when it loses; placed, push, and void remain neutral. The opponent stays muted. Game totals highlight the Over/Under selection instead of either team. Read-only automatic outcomes use the same colors while retaining the existing auto-result disclosure.
 
 ## Admin workflow safeguards
