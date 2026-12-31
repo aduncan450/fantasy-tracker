@@ -161,3 +161,52 @@ test('public total highlights the total selection without picking a team',async(
   await expect(card.locator('.single-total-pick')).toHaveCSS('color','rgb(229, 154, 159)');
   await expect(card.locator('.single-team-name').first()).toHaveCSS('color','rgb(154, 168, 187)');
 });
+
+async function freezeFinale(page,date){
+  await page.addInitScript(date=>{
+    const RealDate=Date,fixed=new RealDate(date);
+    class FixedDate extends RealDate{constructor(...args){super(...(args.length?args:[fixed.getTime()]))}static now(){return fixed.getTime()}}
+    Date=FixedDate;
+  },date);
+}
+function finaleLeague(settled=false){
+  const d=initialLeague();
+  for(const w of d.weeks.filter(w=>w.type==='regular'))w.scores={Duncan:110,Jacob:100,Matt:90,Weston:80};
+  d.weeks[14].playoffMatchupOverride=[{player1:'Duncan',player2:'Matt'},{player1:'Jacob',player2:'Weston'}];
+  d.weeks[14].scores={Duncan:120,Jacob:110,Matt:95,Weston:85};
+  d.weeks[15].playoffMatchupOverride=[{player1:'Matt',player2:'Weston'},{player1:'Jacob',player2:'Duncan'}];
+  d.weeks[15].scores={Matt:200,Weston:80,Duncan:125,Jacob:130};
+  d.weeks[16].bets=[{stakeCents:1000,status:settled?'lost':'placed',legs:d.players.map((player,i)=>({player,pick:'S. Barkley over 1.5 rush yds',status:settled?(i===0?'hit':'miss'):'pending'}))},{stakeCents:500,status:settled?'lost':'placed',description:'Bills to Win vs Lions'}];
+  return d;
+}
+test('Week 17 celebrates champion and fantasy awards without prematurely awarding betting results',async({page})=>{
+  await mockProduction(page,finaleLeague());
+  await freezeFinale(page,'2026-12-31T12:00:00-06:00');
+  await page.goto('/');
+  await expect(page.locator('#season-context')).toContainText('WEEK 17');
+  await expect(page.locator('.champion-banner h2')).toHaveText('Jacob');
+  await expect(page.locator('.champion-banner')).toContainText('130.00 – 125.00 vs Duncan');
+  await expect(page.locator('.champion-player')).toHaveCount(1);
+  await expect(page.locator('.champion-player h2')).toContainText('Jacob');
+  await expect(page.locator('.payout-card')).toContainText('Jacob · Champion');
+  await expect(page.locator('.matchup-feature')).toHaveCount(0);
+  await expect(page.locator('.season-awards [data-award]')).toHaveCount(9);
+  await expect(page.locator('[data-betting-awards-pending]')).toBeVisible();
+  await expect(page.locator('[data-award="sharp"]')).toHaveCount(0);
+  const order=await page.locator('#app').evaluate(el=>Array.from(el.children).map(n=>n.className));
+  expect(order[1]).toContain('champion-banner');
+  expect(order[2]).toContain('bets-card');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
+});
+test('settled season stays as final recap after the calendar moves beyond Week 17',async({page})=>{
+  await mockProduction(page,finaleLeague(true));
+  await freezeFinale(page,'2027-03-01T12:00:00-06:00');
+  await page.goto('/');
+  await expect(page.locator('#season-context')).toHaveText('2026–2027 SEASON | FINAL');
+  await expect(page.locator('.bets-card .section-status')).toHaveText('FINAL');
+  await expect(page.locator('[data-award="sharp"]')).toContainText('Duncan');
+  await expect(page.locator('[data-award="liability"] .award-winner')).toHaveCount(3);
+  await expect(page.locator('[data-betting-awards-pending]')).toHaveCount(0);
+  await expect(page.locator('.season-awards [data-award]')).toHaveCount(12);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
+});
